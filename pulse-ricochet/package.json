@@ -1,0 +1,22 @@
+{
+  "name": "pulse-ricochet",
+  "version": "1.0.0",
+  "description": "ネオン物理×ローグライト跳弾アクション『PULSE RICOCHET』(CO-OP協力 & VSバトルロイヤル / WebRTC P2P & WebSocket)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node test-game-logic.js"
+  },
+  "keywords": [
+    "pulse-ricochet",
+    "slingshot",
+    "roguelite",
+    "multiplayer",
+    "webrtc",
+    "p2p",
+    "websocket",
+    "html5-game"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

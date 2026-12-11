@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PULSE RICOCHET | ネオン物理×ローグライト跳弾アクション</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=M+PLUS+1p:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 1. LOBBY SCREEN -->
+    <div id="lobby-screen" class="ui-screen active">
+      <div class="lobby-backdrop"></div>
+      <div class="lobby-content">
+        <header class="lobby-header">
+          <div class="logo-wrapper">
+            <h1 class="game-logo" id="main-game-logo">PULSE <span>RICOCHET</span></h1>
+            <p class="tagline">NEON PHYSICS × ROGUELITE MULTIPLAYER SLINGSHOT</p>
+          </div>
+
+          <div class="lobby-room-controls">
+            <div class="p2p-badge-box">
+              <span class="p2p-code-label">部屋コード</span>
+              <span id="display-room-code" class="p2p-code-display">-----</span>
+            </div>
+            <button id="btn-create-p2p-room" class="p2p-host-btn" title="新しい部屋を作成してホストになります">🛡️ 部屋作成</button>
+            <div class="code-input-wrapper">
+              <input type="text" id="room-code-input" maxlength="8" placeholder="コード入力" value="">
+              <button id="btn-join-room-code" class="code-action-btn">参加 (JOIN)</button>
+            </div>
+            <button id="btn-copy-invite" class="invite-btn" title="招待リンクをコピー">🔗 招待URL</button>
+            <button id="btn-open-connect-guide" class="mobile-guide-btn" title="スマホQR・接続案内">📱 QR</button>
+          </div>
+        </header>
+
+        <div class="status-banner">
+          <span id="room-status-text">接続準備中...</span>
+          <span class="sound-toggle-inline">
+            <button id="btn-toggle-sound" class="mini-pill-btn">🔊 サウンド: ON</button>
+          </span>
+        </div>
+
+        <div class="lobby-main-grid">
+          <!-- Left: Player Setup -->
+          <div class="lobby-card">
+            <h2 class="card-title">🛠️ コア設定</h2>
+
+            <div class="form-group">
+              <label for="player-name-input">プレイヤー名</label>
+              <input type="text" id="player-name-input" maxlength="16" placeholder="Player 1" value="Player 1">
+            </div>
+
+            <div class="core-selector-section">
+              <label>コアタイプ選択（引っ張って弾く機体）</label>
+              <div class="core-tabs" id="core-tabs">
+                <button class="core-tab-btn active" data-type="pulse">
+                  <span class="tab-dot" style="background:#00f0ff;"></span>PULSE
+                </button>
+                <button class="core-tab-btn" data-type="spark">
+                  <span class="tab-dot" style="background:#fde047;"></span>SPARK
+                </button>
+                <button class="core-tab-btn" data-type="titan">
+                  <span class="tab-dot" style="background:#3b82f6;"></span>TITAN
+                </button>
+                <button class="core-tab-btn" data-type="prism">
+                  <span class="tab-dot" style="background:#c084fc;"></span>PRISM
+                </button>
+                <button class="core-tab-btn" data-type="nova">
+                  <span class="tab-dot" style="background:#fb7185;"></span>NOVA
+                </button>
+                <button class="core-tab-btn secret-tab" id="tab-eclipse" data-type="eclipse" style="display:none;">
+                  <span class="tab-dot" style="background:#f59e0b;"></span>★ ECLIPSE
+                </button>
+              </div>
+
+              <div class="core-spec-preview">
+                <div class="spec-header">
+                  <h3 id="spec-name" style="color:#00f0ff;">1. PULSE (万能型)</h3>
+                  <span id="spec-desc">扱いやすい標準バランスコア</span>
+                </div>
+                <div class="spec-bars">
+                  <div class="spec-row"><span class="spec-label">初速パワー</span><div class="bar-bg"><div class="bar-fill" id="bar-speed" style="width:65%"></div></div></div>
+                  <div class="spec-row"><span class="spec-label">耐久 HP</span><div class="bar-bg"><div class="bar-fill" id="bar-hp" style="width:60%"></div></div></div>
+                  <div class="spec-row"><span class="spec-label">衝突威力</span><div class="bar-bg"><div class="bar-fill" id="bar-power" style="width:65%"></div></div></div>
+                  <div class="spec-row"><span class="spec-label">跳弾伸び率</span><div class="bar-bg"><div class="bar-fill" id="bar-ricochet" style="width:65%"></div></div></div>
+                  <div class="spec-row"><span class="spec-label">連射速度</span><div class="bar-bg"><div class="bar-fill" id="bar-cooldown" style="width:70%"></div></div></div>
+                </div>
+                <div class="spec-special" id="spec-special">⚡ 跳弾ごとの威力上昇と安定した操作性</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>参加スタンス</label>
+              <div class="mode-toggle-group">
+                <button class="mode-btn active" id="btn-mode-player">⚔️ 参戦する</button>
+                <button class="mode-btn" id="btn-mode-spectator">👁️ 観戦のみ</button>
+              </div>
+            </div>
+
+            <div class="loadout-section">
+              <div class="loadout-header">
+                <label>🧩 初期モジュール編成 (<span id="loadout-count">3</span>/3)</label>
+                <span class="loadout-hint">オンラインCO-OPでは最初から発動！</span>
+              </div>
+              <div class="loadout-grid" id="lobby-loadout-grid"></div>
+            </div>
+          </div>
+
+          <!-- Right: Players & Host Controls -->
+          <div class="lobby-card">
+            <div class="card-header-flex">
+              <h2 class="card-title">👥 参加者 (<span id="player-count">1</span>/10)</h2>
+              <span class="host-badge" id="host-tag">HOST</span>
+            </div>
+
+            <div class="host-only-box" id="host-mode-box">
+              <label class="sub-label">ゲームモード選択 (ホスト)</label>
+              <div class="game-mode-tabs">
+                <button class="gm-btn active" data-mode="COOP">🛡️ CO-OP (協力防衛)</button>
+                <button class="gm-btn" data-mode="VS_SOLO">⚔️ VS (個人乱闘)</button>
+                <button class="gm-btn" data-mode="VS_DUO">🟦 VS (チーム戦)</button>
+              </div>
+
+              <div class="bot-controls">
+                <button id="btn-add-bot" class="mini-ctrl-btn">+ Bot追加</button>
+                <button id="btn-remove-bot" class="mini-ctrl-btn">- Bot削除</button>
+                <button id="btn-fill-bots" class="mini-ctrl-btn accent">🤖 Bot補充 (4人)</button>
+                <button id="btn-clear-bots" class="mini-ctrl-btn danger">Bot全削除</button>
+              </div>
+            </div>
+
+            <div class="player-list" id="lobby-player-list"></div>
+
+            <div class="lobby-footer-actions">
+              <button id="btn-start-game" class="start-game-btn">🚀 ゲームスタート</button>
+              <div id="guest-wait-msg" class="guest-wait-msg" style="display:none;">
+                ⏳ ホストがゲームを開始するまでお待ちください...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="how-to-play-bar">
+          <span>🎯 <b>操作:</b> ドラッグで引っ張って離すだけ（壁反射予測線つき）</span>
+          <span>⏸️ <b>ソロCO-OP:</b> LvUP時は完全ポーズして3択！</span>
+          <span>🌐 <b>オンラインCO-OP:</b> 事前選択の3モジュールで止まらず無双！</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. IN-GAME HUD -->
+    <div id="game-hud" class="ui-screen">
+      <div class="hud-top-bar">
+        <div class="hud-left-cluster">
+          <div class="hud-pill mode-pill" id="hud-mode-label">CO-OP</div>
+          <div class="hud-pill wave-pill" id="hud-wave-timer">WAVE 1</div>
+          <div class="hud-pill" id="hud-room-pill">CODE: -----</div>
+        </div>
+
+        <div class="hud-center-cluster">
+          <div class="hp-bar-wrap">
+            <div class="hp-text">HP <span id="hud-hp-val">120 / 120</span></div>
+            <div class="hp-track"><div class="hp-fill" id="hud-hp-fill" style="width:100%"></div></div>
+          </div>
+          <div class="exp-bar-wrap" id="hud-exp-wrap">
+            <div class="exp-text">LV.<span id="hud-level">1</span></div>
+            <div class="exp-track"><div class="exp-fill" id="hud-exp-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-right-cluster">
+          <button id="btn-cam-toggle" class="hud-icon-btn" title="全体俯瞰 / 追従カメラ切替">🗺️ 俯瞰</button>
+          <button id="btn-hud-sound" class="hud-icon-btn" title="サウンドON/OFF">🔊</button>
+          <button id="btn-force-end" class="hud-icon-btn danger" style="display:none;">⏹️ 終了</button>
+        </div>
+      </div>
+
+      <!-- Active Skills & Buffs Strip -->
+      <div class="hud-skills-strip" id="hud-skills-strip"></div>
+
+      <!-- Combo Banner -->
+      <div class="combo-display" id="combo-display" style="display:none;">
+        <span id="combo-num">3</span> <small>RICOCHET COMBO!</small>
+      </div>
+
+      <!-- Minimap -->
+      <div class="minimap-box">
+        <canvas id="minimap-canvas" width="140" height="140"></canvas>
+      </div>
+
+      <!-- Kill / Event Feed -->
+      <div class="kill-feed" id="kill-feed"></div>
+
+      <!-- Bottom Hint -->
+      <div class="hud-bottom-hint" id="hud-bottom-hint">
+        ドラッグで引っ張って離すと発射！（移動中でもクールタイム終了で連続発射OK）
+      </div>
+
+      <!-- Pause Wait Banner (when already picked and waiting for others in online mode) -->
+      <div id="pause-wait-banner" class="pause-wait-banner" style="display:none;">
+        ⏸️ 他プレイヤーのモジュール選択を待機中... (<span id="pause-wait-sec">20</span>s)
+      </div>
+
+      <!-- Online Initial 3-Module Pick Modal (20s countdown + forced pick) -->
+      <div id="initial-loadout-modal" class="skill-modal" style="display:none;">
+        <div class="skill-modal-card">
+          <div class="skill-modal-header">
+            <span class="lvl-badge">⏸️ PAUSED · 初期ビルド選択 (<span id="initial-timer-val">20</span>s)</span>
+            <h2>最初に装備するモジュールを3つ選択 (<span id="initial-pick-count">0</span>/3)</h2>
+            <p>時間切れになると未選択分が自動で強制選択され、バトルが開始します</p>
+          </div>
+          <div class="initial-pick-grid" id="initial-pick-grid"></div>
+          <div class="initial-pick-footer">
+            <button id="btn-confirm-initial-pick" class="start-game-btn" disabled>🚀 決定して出撃する</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roguelite 3-Choice Skill Modal (Solo Pause / Online Wave Clear 20s Pause) -->
+      <div id="skill-choice-modal" class="skill-modal" style="display:none;">
+        <div class="skill-modal-card">
+          <div class="skill-modal-header">
+            <span class="lvl-badge" id="skill-modal-badge">⏸️ PAUSED · LEVEL UP!</span>
+            <h2>強化モジュールを選択</h2>
+            <p id="skill-modal-subtitle">ソロプレイ中はゲームが一時停止しています — じっくり選んでください</p>
+          </div>
+          <div class="skill-choices-grid" id="skill-choices-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. RESULT SCREEN -->
+    <div id="result-screen" class="ui-screen">
+      <div class="result-card">
+        <h1 class="result-title" id="result-title">MATCH RESULT</h1>
+        <p class="result-subtitle" id="result-subtitle"></p>
+        <div class="rankings-table" id="rankings-table"></div>
+        <div class="result-actions">
+          <button id="btn-return-lobby" class="start-game-btn">🔄 ロビーへ戻る</button>
+          <div id="guest-result-wait" class="guest-wait-msg" style="display:none;">
+            ⏳ ホストがロビーへ戻るのを待っています...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. QR / CONNECT GUIDE MODAL -->
+    <div id="connect-modal" class="modal-overlay" style="display:none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📱 スマホ・友達との接続ガイド</h3>
+          <button id="btn-close-connect" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="qr-section">
+            <canvas id="qr-canvas" width="180" height="180"></canvas>
+            <div class="qr-info">
+              <p><b>招待URLをスマホで読み取るかコピーして共有！</b></p>
+              <div class="invite-link-row">
+                <input type="text" id="invite-url-text" readonly>
+                <button id="btn-modal-copy" class="mini-ctrl-btn accent">コピー</button>
+              </div>
+              <p class="note-text">
+                ※ ブラウザだけで動くWebRTC P2P接続です。同じWi-Fiでも4G/5G回線でも、部屋コードまたは招待URLだけで自動マッチングします。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PeerJS for Serverless WebRTC P2P + Local Scripts -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/game-engine.js"></script>
+  <script src="js/p2p-network.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
